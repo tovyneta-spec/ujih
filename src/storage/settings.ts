@@ -1,10 +1,18 @@
 // Persistencia de los ajustes de cámara y de controles.
-import { CAMERA_LIMITS, DEFAULT_CAMERA, DEFAULT_CONTROLS, REMAPPABLE } from '../config';
-import type { Action, CameraSettings, ControlScheme, ControlSettings } from '../config';
+import {
+  AID_KEYS,
+  CAMERA_LIMITS,
+  DEFAULT_AIDS,
+  DEFAULT_CAMERA,
+  DEFAULT_CONTROLS,
+  REMAPPABLE,
+} from '../config';
+import type { Action, AidSettings, CameraSettings, ControlScheme, ControlSettings } from '../config';
 
 export interface PlayerSettings {
   camera: CameraSettings;
   controls: ControlSettings;
+  aids: AidSettings;
 }
 
 const KEY = 'turbo-arena:settings';
@@ -16,6 +24,7 @@ export function defaultSettings(): PlayerSettings {
   return {
     camera: { ...DEFAULT_CAMERA },
     controls: { ...DEFAULT_CONTROLS, keys: {} },
+    aids: { ...DEFAULT_AIDS },
   };
 }
 
@@ -53,8 +62,12 @@ export function sanitizeSettings(raw: unknown): PlayerSettings {
     const v = rkeys[action];
     if (typeof v === 'string' && /^[A-Za-z0-9]{0,20}$/.test(v)) keys[action] = v;
   }
+  const ra = (r.aids && typeof r.aids === 'object' ? r.aids : {}) as Record<string, unknown>;
+  const aids = { ...DEFAULT_AIDS };
+  for (const k of AID_KEYS) if (typeof ra[k] === 'boolean') aids[k] = ra[k] as boolean;
   return {
     camera,
+    aids,
     controls: {
       scheme,
       keys,

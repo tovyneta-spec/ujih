@@ -8,3 +8,4 @@ export * from './bots';
 export * from './mutators';
 export * from './themes';
 export * from './garage';
+export * from './aids';

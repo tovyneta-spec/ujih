@@ -41,7 +41,16 @@ export class Hud {
     this.speedText = root.querySelector('.speed b') as HTMLElement;
     this.speedLines = root.querySelector('.speedlines') as HTMLElement;
     this.hint = root.querySelector('.hint') as HTMLElement;
-    setTimeout(() => this.hint.classList.add('fade'), 12000);
+    this.setLongHint(true);
+  }
+
+  private hintTimer = 0;
+
+  /** La ayuda de controles se desvanece a los 12 s, o a los 90 s con la ayuda prolongada. */
+  setLongHint(long: boolean): void {
+    clearTimeout(this.hintTimer);
+    this.hint.classList.remove('fade');
+    this.hintTimer = window.setTimeout(() => this.hint.classList.add('fade'), long ? 90000 : 12000);
   }
 
   /** Texto de ayuda de controles según el esquema activo. */

@@ -121,7 +121,7 @@ export class GameRenderer {
   private previewFx: FxCar = createFxCar();
 
   private carPos = new Vec3();
-  private ballPos = new Vec3();
+  readonly ballPos = new Vec3();
   private tq = new Quaternion();
   private tq2 = new Quaternion();
   private tv = new Vector3();

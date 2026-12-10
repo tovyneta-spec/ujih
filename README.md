@@ -251,3 +251,7 @@ Tras cambiar constantes, `npm test` verifica que nada básico se rompe.
 ## Supuestos y problemas conocidos
 
 Ver `docs/ARCHITECTURE.md` (sección "Supuestos") y la lista de problemas conocidos al final de ese documento.
+
+## Ayudas visuales
+
+Ajustes → **Ayudas** (todas activas por defecto, se guardan en el navegador): flecha a la pelota cuando no está en pantalla, flecha al pad de turbo más cercano (con poco turbo), línea de trayectoria prevista de la pelota, marcador de aterrizaje del coche en el aire y ayuda de controles más duradera. La lógica pura está en `src/render/aidsMath.ts` y el dibujado en `src/ui/aids.ts`; la trayectoria es una estimación visual (ignora coches y curvas de rampas).

@@ -7,6 +7,7 @@ import {
   CAMERA_LIMITS,
   DEFAULT_CAMERA,
   DEFAULT_CONTROLS,
+  AID_LABELS,
   DEFAULT_KEYS,
   REMAPPABLE,
   SCHEMES,
@@ -22,6 +23,7 @@ import {
 } from '../config';
 import type {
   Action,
+  AidSettings,
   BotLevel,
   CameraSettings,
   ControlScheme,
@@ -314,7 +316,7 @@ export class Menus {
   private lobby: LobbyInfo | null = null;
   private myId = -1;
   private settings: PlayerSettings = loadSettings();
-  private settingsTab: 'camera' | 'controls' = 'camera';
+  private settingsTab: 'camera' | 'controls' | 'aids' = 'camera';
   private settingsBack: 'main' | 'pause' = 'main';
   private rebinding: Action | null = null;
   private garageTab: 'car' | 'paint' | 'decal' | 'wheels' | 'fx' = 'car';
@@ -879,18 +881,26 @@ export class Menus {
              <div class="buttons"><button class="btn" data-go="keyreset">Restaurar teclas</button></div>`
       }
       ${flipOpts}`;
+    const aids = this.settings.aids;
+    const aidsTab = `
+      <p class="note">Ayudas visuales para jugar con más facilidad. Puedes activarlas o quitarlas cuando quieras.</p>
+      ${AID_LABELS.map(
+        ({ key, label }) => `<label class="field check"><input type="checkbox" data-aid="${key}" ${aids[key] ? 'checked' : ''} />
+          <span>${label}</span></label>`,
+      ).join('')}`;
     this.render(`
       <h2>Ajustes</h2>
       <div class="segs tabs">
         <button type="button" class="seg ${tab === 'camera' ? 'on' : ''}" data-tab="camera">Cámara</button>
         <button type="button" class="seg ${tab === 'controls' ? 'on' : ''}" data-tab="controls">Controles</button>
+        <button type="button" class="seg ${tab === 'aids' ? 'on' : ''}" data-tab="aids">Ayudas</button>
       </div>
-      <div class="settings-body">${tab === 'camera' ? cameraTab : controlsTab}</div>
+      <div class="settings-body">${tab === 'camera' ? cameraTab : tab === 'controls' ? controlsTab : aidsTab}</div>
       <div class="buttons"><button class="btn primary" data-go="back">Volver</button></div>`);
 
     this.root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
-        this.settingsTab = b.dataset.tab as 'camera' | 'controls';
+        this.settingsTab = b.dataset.tab as 'camera' | 'controls' | 'aids';
         this.rebinding = null;
         this.renderSettings();
       }),
@@ -917,6 +927,13 @@ export class Menus {
         this.commitSettings();
       });
     };
+    this.root.querySelectorAll<HTMLInputElement>('input[data-aid]').forEach((i) =>
+      i.addEventListener('change', () => {
+        const aids = { ...this.settings.aids, [i.dataset.aid as keyof AidSettings]: i.checked };
+        this.settings = { ...this.settings, aids };
+        this.commitSettings();
+      }),
+    );
     flipToggle('[data-flipassist]', 'flipAssist');
     flipToggle('[data-flipmouse]', 'flipIgnoreMouse');
     this.root.querySelectorAll<HTMLInputElement>('input[data-cam]').forEach((i) =>

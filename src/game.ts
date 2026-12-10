@@ -28,6 +28,7 @@ import { BotManager, Series, World, copyInput, neutralInput } from './sim';
 import type { Car, CarInput, MatchSnapshot, SimEvent } from './sim';
 import { Vector3 } from 'three';
 import { Hud } from './ui/hud';
+import { Aids } from './ui/aids';
 import { HudExtras } from './ui/hudExtras';
 import { MatchHud } from './ui/matchHud';
 import type { EndAction } from './ui/matchHud';
@@ -51,6 +52,7 @@ export class Game {
   private hud: Hud;
   private matchHud: MatchHud;
   private extras: HudExtras;
+  private aids: Aids;
   private menus: Menus;
   private loop: GameLoop;
   private recorder = new Recorder(PHYSICS.tickRate, 60, 12, 8);
@@ -104,6 +106,7 @@ export class Game {
     this.hud = new Hud(hudRoot);
     this.matchHud = new MatchHud(hudRoot, (a) => this.onEndAction(a));
     this.extras = new HudExtras(hudRoot);
+    this.aids = new Aids(hudRoot);
     this.applySettings(this.settings, false);
     this.menus = new Menus(root, {
       play: (s) => this.startMatch(s),
@@ -188,6 +191,8 @@ export class Game {
     k.flipIgnoreMouse = s.controls.flipIgnoreMouse;
     k.setBindings(effectiveBindings(s.controls));
     this.hud.setScheme(s.controls.scheme === 'mouse');
+    this.hud.setLongHint(s.aids.longHint);
+    this.aids.settings = s.aids;
   }
 
   // ------------------------------------------------------------------ estados
@@ -731,6 +736,12 @@ export class Game {
 
     this.hudRoot.classList.toggle('hud-hidden', inReplay);
     const human = this.human;
+    this.aids.update(
+      world,
+      this.renderer,
+      human?.id ?? -1,
+      !!human && this.state === 'playing' && !inReplay && world.match.phase !== 'ended',
+    );
     if (human) {
       this.hud.update(human);
       if (this.isMatch) {
