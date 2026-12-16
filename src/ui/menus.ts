@@ -909,7 +909,10 @@ export class Menus {
     const aidsTab = `
       <p class="note">Ayudas visuales para jugar con más facilidad. Puedes activarlas o quitarlas cuando quieras.</p>
       ${AID_LABELS.map(
-        ({ key, label }) => `<label class="field check"><input type="checkbox" data-aid="${key}" ${aids[key] ? 'checked' : ''} />
+        ({
+          key,
+          label,
+        }) => `<label class="field check"><input type="checkbox" data-aid="${key}" ${aids[key] ? 'checked' : ''} />
           <span>${label}</span></label>`,
       ).join('')}`;
     this.render(`
@@ -1294,5 +1297,4 @@ export class Menus {
       else this.cb.abandon();
     });
   }
-
 }

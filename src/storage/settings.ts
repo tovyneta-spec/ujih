@@ -7,7 +7,13 @@ import {
   DEFAULT_CONTROLS,
   REMAPPABLE,
 } from '../config';
-import type { Action, AidSettings, CameraSettings, ControlScheme, ControlSettings } from '../config';
+import type {
+  Action,
+  AidSettings,
+  CameraSettings,
+  ControlScheme,
+  ControlSettings,
+} from '../config';
 
 export interface PlayerSettings {
   camera: CameraSettings;

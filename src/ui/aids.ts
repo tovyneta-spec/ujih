@@ -72,7 +72,17 @@ export class Aids {
         const onScreen =
           renderer.project(p.spec.x, p.spec.y, PADS[p.spec.size].height, this.pt) &&
           this.inside(this.pt, 60);
-        if (!onScreen) this.arrow(ctx, renderer, p.spec.x, p.spec.y, 40, big ? '#ffd23c' : '#7dff8a', 0.7, label);
+        if (!onScreen)
+          this.arrow(
+            ctx,
+            renderer,
+            p.spec.x,
+            p.spec.y,
+            40,
+            big ? '#ffd23c' : '#7dff8a',
+            0.7,
+            label,
+          );
       }
     }
   }
@@ -108,7 +118,12 @@ export class Aids {
     ctx.strokeStyle = color;
     let prevOk = renderer.project(bp.x, bp.y, bp.z, this.pt);
     for (let i = 0; i < n; i++) {
-      const ok = renderer.project(this.traj[i * 3], this.traj[i * 3 + 1], this.traj[i * 3 + 2], this.pt2);
+      const ok = renderer.project(
+        this.traj[i * 3],
+        this.traj[i * 3 + 1],
+        this.traj[i * 3 + 2],
+        this.pt2,
+      );
       if (ok && prevOk && i % 2 === 0) {
         ctx.globalAlpha = 0.75 * (1 - i / n);
         ctx.lineWidth = 3.5 * (1 - 0.5 * (i / n));
@@ -180,7 +195,10 @@ export class Aids {
     }
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) dy = this.h; // justo detrás: apunta abajo
     const m = 54;
-    const k = Math.min((cx - m) / Math.max(1e-3, Math.abs(dx)), (cy - m) / Math.max(1e-3, Math.abs(dy)));
+    const k = Math.min(
+      (cx - m) / Math.max(1e-3, Math.abs(dx)),
+      (cy - m) / Math.max(1e-3, Math.abs(dy)),
+    );
     const ax = cx + dx * k;
     let ay = cy + dy * k;
     // Evita tapar el indicador de turbo (esquina inferior derecha).
@@ -218,4 +236,3 @@ export class Aids {
     }
   }
 }
-
