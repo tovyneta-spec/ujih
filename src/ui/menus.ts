@@ -310,6 +310,8 @@ export class Menus {
   private audio: AudioSettings = loadAudio();
   private lastHover: HTMLButtonElement | null = null;
   private pauseMode: 'practice' | 'match' | 'online' = 'match';
+  private pauseInfo = '';
+  private pauseConfirm: 'restart' | 'abandon' | null = null;
   private onlineConnected = false;
   private onlineText = 'Sin conexión';
   private serverUrl = loadServerUrl();
@@ -384,8 +386,10 @@ export class Menus {
     this.open('main');
   }
 
-  showPause(mode: 'practice' | 'match' | 'online'): void {
+  showPause(mode: 'practice' | 'match' | 'online', info = ''): void {
     this.pauseMode = mode;
+    this.pauseInfo = info;
+    this.pauseConfirm = null;
     this.open('pause');
   }
 
@@ -494,7 +498,17 @@ export class Menus {
         String(this.saved.humanTeam),
       )}
       ${this.segment('botLevel', 'Nivel de bots', FIELDS[1].options, m.botLevel)}
-      <p class="note">Las plazas libres se rellenan con bots (compañeros y rivales). Duración 5:00 con prórroga.</p>
+      ${this.segment(
+        'diff',
+        'Dificultad',
+        [
+          { value: 'normal', label: 'Normal' },
+          { value: 'easy', label: 'Fácil' },
+        ],
+        'normal',
+      )}
+      <p class="note">Las plazas libres se rellenan con bots (compañeros y rivales). Duración 5:00 con prórroga.
+      <b>Fácil</b>: bots novatos, pelota más grande y que bota poco, y activa el modo fácil de conducción (dirección suave y coche que se endereza solo en el aire).</p>
       <div class="buttons">
         <button class="btn" data-go="back">Atrás</button>
         <button class="btn primary" data-go="start">¡A jugar!</button>
@@ -503,6 +517,7 @@ export class Menus {
       format: m.format,
       team: String(this.saved.humanTeam),
       botLevel: m.botLevel,
+      diff: 'normal',
     };
     this.root.querySelectorAll<HTMLElement>('.seg').forEach((b) =>
       b.addEventListener('click', () => {
@@ -524,7 +539,16 @@ export class Menus {
       const humanTeam = sel.team === '1' ? 1 : 0;
       this.saved = { mutators, humanTeam };
       save(this.saved);
-      this.cb.play({ mode: 'match', mutators, humanTeam });
+      // «Fácil» es una configuración de esta partida: no se guarda en los ajustes del jugador.
+      const played: Mutators =
+        sel.diff === 'easy'
+          ? { ...mutators, botLevel: 'rookie', ballSize: 'large', ballBounce: 'low' }
+          : mutators;
+      if (sel.diff === 'easy' && !this.settings.aids.easyDrive) {
+        this.settings = { ...this.settings, aids: { ...this.settings.aids, easyDrive: true } };
+        this.commitSettings();
+      }
+      this.cb.play({ mode: 'match', mutators: played, humanTeam });
     });
   }
 
@@ -1210,18 +1234,65 @@ export class Menus {
   }
 
   private renderPause(): void {
+    const mode = this.pauseMode;
+    const c = this.pauseConfirm;
+    const easy = this.settings.aids.easyDrive;
+    const restartLabel = mode === 'practice' ? 'Reiniciar práctica' : 'Reiniciar partida';
+    const abandonLabel = mode === 'practice' ? 'Salir al menú' : 'Abandonar partida';
+    const confirmBox = c
+      ? `<div class="confirm"><p class="note">${
+          c === 'restart'
+            ? 'Se perderá el marcador actual. ¿Reiniciar?'
+            : mode === 'practice'
+              ? '¿Salir al menú principal?'
+              : 'Se perderá la partida en curso. ¿Abandonar?'
+        }</p>
+        <div class="buttons">
+          <button class="btn" data-go="cancel">No, volver</button>
+          <button class="btn primary" data-go="confirm">Sí</button>
+        </div></div>`
+      : '';
     this.render(`
       <h2>Pausa</h2>
-      <div class="stack">
+      ${this.pauseInfo ? `<p class="note pause-info">${this.pauseInfo}</p>` : ''}
+      ${mode === 'online' ? '<p class="note">Online: la partida sigue en marcha mientras estás en pausa.</p>' : ''}
+      ${
+        c
+          ? confirmBox
+          : `<div class="stack">
         <button class="btn primary" data-go="resume">Continuar</button>
+        <button class="btn" data-go="easy">Modo fácil: ${easy ? 'activado' : 'desactivado'}</button>
         <button class="btn" data-go="settings">Ajustes</button>
-        ${this.pauseMode === 'match' ? '<button class="btn" data-go="restart">Reiniciar partida</button>' : ''}
-        <button class="btn" data-go="abandon">${this.pauseMode === 'practice' ? 'Salir al menú' : 'Abandonar partida'}</button>
-      </div>
+        ${mode === 'online' ? '' : `<button class="btn" data-go="restart">${restartLabel}</button>`}
+        <button class="btn" data-go="abandon">${abandonLabel}</button>
+      </div>`
+      }
       <p class="foot">Esc para continuar</p>`);
     this.on('[data-go=resume]', () => this.cb.resume());
+    this.on('[data-go=easy]', () => {
+      this.settings = { ...this.settings, aids: { ...this.settings.aids, easyDrive: !easy } };
+      this.commitSettings();
+      this.renderPause();
+    });
     this.on('[data-go=settings]', () => this.openSettings('pause'));
-    this.on('[data-go=restart]', () => this.cb.restart());
-    this.on('[data-go=abandon]', () => this.cb.abandon());
+    this.on('[data-go=restart]', () => {
+      this.pauseConfirm = 'restart';
+      this.renderPause();
+    });
+    this.on('[data-go=abandon]', () => {
+      this.pauseConfirm = 'abandon';
+      this.renderPause();
+    });
+    this.on('[data-go=cancel]', () => {
+      this.pauseConfirm = null;
+      this.renderPause();
+    });
+    this.on('[data-go=confirm]', () => {
+      const action = this.pauseConfirm;
+      this.pauseConfirm = null;
+      if (action === 'restart') this.cb.restart();
+      else this.cb.abandon();
+    });
   }
+
 }

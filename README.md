@@ -255,3 +255,9 @@ Ver `docs/ARCHITECTURE.md` (sección "Supuestos") y la lista de problemas conoci
 ## Ayudas visuales
 
 Ajustes → **Ayudas** (todas activas por defecto, se guardan en el navegador): flecha a la pelota cuando no está en pantalla, flecha al pad de turbo más cercano (con poco turbo), línea de trayectoria prevista de la pelota, marcador de aterrizaje del coche en el aire y ayuda de controles más duradera. La lógica pura está en `src/render/aidsMath.ts` y el dibujado en `src/ui/aids.ts`; la trayectoria es una estimación visual (ignora coches y curvas de rampas).
+
+## Modo fácil y menú de pausa
+
+- **Dificultad Fácil** (Jugar → Dificultad): bots novatos, pelota más grande y que bota poco, y activa el modo fácil de conducción. Es una configuración de esa partida: no cambia tus ajustes de partida personalizada.
+- **Modo fácil de conducción** (Ajustes → Ayudas, o desde la pausa): dirección más suave a gran velocidad (hasta la mitad a ≥ 2000 uu/s) y enderezado automático en el aire cuando no tocas los controles aéreos (lejos de paredes y techo). Lógica en `src/input/easyAssist.ts`; actúa sobre la entrada del jugador, así que también vale online.
+- **Pausa** (Esc, o al perder el foco): marcador y tiempo, interruptor del modo fácil, ajustes, reinicio y abandono con confirmación. Online la partida sigue en marcha durante la pausa.

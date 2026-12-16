@@ -192,6 +192,7 @@ export class Game {
     k.setBindings(effectiveBindings(s.controls));
     this.hud.setScheme(s.controls.scheme === 'mouse');
     this.hud.setLongHint(s.aids.longHint);
+    k.easyDrive = s.aids.easyDrive;
     this.aids.settings = s.aids;
   }
 
@@ -278,6 +279,7 @@ export class Game {
     this.world = world;
     this.bots = bots;
     this.human = human;
+    this.keyboard.assistCar = this.human;
     this.renderer.setTheme(r.theme);
     this.renderer.setWorld(
       world,
@@ -312,6 +314,7 @@ export class Game {
     this.world = world;
     this.bots = new BotManager(world);
     this.human = human;
+    this.keyboard.assistCar = this.human;
     this.humanTeam = 0;
     this.renderer.setTheme(theme);
     this.renderer.setWorld(
@@ -434,6 +437,7 @@ export class Game {
     this.world = world;
     this.bots = new BotManager(world);
     this.human = world.cars[me];
+    this.keyboard.assistCar = this.human;
     this.humanTeam = world.cars[me].team;
     this.inCount = 0;
     this.renderer.setTheme(setup.mutators.theme);
@@ -502,7 +506,12 @@ export class Game {
     this.state = 'paused';
     this.loop.paused = !this.online; // online el mundo sigue corriendo (entrada neutra)
     this.keyboard.enabled = false;
-    this.menus.showPause(this.online ? 'online' : this.isMatch ? 'match' : 'practice');
+    const m = this.world.match;
+    const t = Math.max(0, Math.ceil(m.timer));
+    const info = this.isMatch
+      ? `${m.score[0]} – ${m.score[1]}${m.config.duration > 0 && (m.phase === 'playing' || m.phase === 'kickoff') ? ` · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : ''}`
+      : '';
+    this.menus.showPause(this.online ? 'online' : this.isMatch ? 'match' : 'practice', info);
   }
 
   private resume(): void {

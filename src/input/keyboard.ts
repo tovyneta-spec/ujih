@@ -1,6 +1,8 @@
 // Entrada de teclado y ratón: ejes digitales suavizados con rampa, captura sólo con el juego enfocado.
 // Esquema «ratón»: el movimiento relativo del ratón (con el puntero bloqueado) gira el coche y se
 // recentra solo al dejar de moverlo; clic izquierdo = turbo, clic derecho = salto.
+import { applyEasyAssist } from './easyAssist';
+import type { AssistCar } from './easyAssist';
 import { DEFAULT_KEYS, KEYBOARD_RAMP } from '../config';
 import type { Action, ControlScheme } from '../config';
 import { neutralInput } from '../sim';
@@ -31,6 +33,9 @@ export class KeyboardInput {
   /** Ayudas de flip (ver ControlSettings). */
   flipAssist = true;
   flipIgnoreMouse = true;
+  /** Modo fácil: coche del jugador sobre el que se aplican las ayudas (null = sin ayudas). */
+  easyDrive = false;
+  assistCar: AssistCar | null = null;
   private flipWindow = 0;
   private prevJump = false;
   private mouseX = 0;
@@ -208,6 +213,7 @@ export class KeyboardInput {
     this.shapeFlip(o, mouse, s, r);
     o.boost = mouse ? this.mouseLeft : this.isDown('boost');
     o.handbrake = handbrake;
+    if (this.easyDrive && this.assistCar) applyEasyAssist(o, this.assistCar);
     return o;
   }
 }
