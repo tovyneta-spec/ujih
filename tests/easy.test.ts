@@ -49,3 +49,20 @@ describe('modo fácil', () => {
     expect(inp.pitch).toBe(0);
   });
 });
+
+describe('gráficos y red', () => {
+  it('sanea la calidad gráfica guardada', async () => {
+    const { sanitizeSettings } = await import('../src/storage/settings');
+    expect(sanitizeSettings(null).graphics).toBe('auto');
+    expect(sanitizeSettings({ graphics: 'high' }).graphics).toBe('high');
+    expect(sanitizeSettings({ graphics: 'ultra' }).graphics).toBe('auto');
+  });
+
+  it('el gobernador con nivel fijado no cambia de nivel pero sí reduce la escala', async () => {
+    const { PerformanceGovernor } = await import('../src/render/quality');
+    const g = new PerformanceGovernor('high', 'high', 1000 / 60, true);
+    for (let i = 0; i < 2000; i++) g.update(40); // equipo muy lento
+    expect(g.tier).toBe('high');
+    expect(g.scale).toBeLessThan(1);
+  });
+});

@@ -27,6 +27,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -103,6 +104,8 @@ export class GameRenderer {
   // Post-proceso.
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
+  /** Suavizado de bordes barato para el nivel medio (el alto usa MSAA). */
+  private fxaa: ShaderPass | null = null;
 
   // Vista previa del garaje.
   private preview: {
@@ -214,6 +217,7 @@ export class GameRenderer {
       this.composer.dispose();
       this.composer = null;
       this.bloom = null;
+      this.fxaa = null;
     }
     if (!q.bloom && q.msaa === 0) return; // dibujo directo: la ruta más barata
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: q.msaa });
@@ -245,6 +249,11 @@ export class GameRenderer {
       );
     }
     this.composer.addPass(new OutputPass());
+    if (q.msaa === 0) {
+      // FXAA va después de la conversión a sRGB (trabaja sobre el color final).
+      this.fxaa = new ShaderPass(FXAAShader);
+      this.composer.addPass(this.fxaa);
+    }
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(this.width, this.height);
     this.bloom?.resolution.set(this.width * q.bloomScale, this.height * q.bloomScale);
@@ -272,6 +281,10 @@ export class GameRenderer {
         this.height * this.quality.bloomScale,
       );
     }
+    this.fxaa?.uniforms['resolution'].value.set(
+      1 / Math.max(1, this.width * pr),
+      1 / Math.max(1, this.height * pr),
+    );
     this.effects.setViewportHeight(this.height * pr);
   }
 

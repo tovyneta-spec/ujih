@@ -73,7 +73,7 @@ export class OnlineMatch {
    */
   paceScale(): number {
     if (this.snapshots < 10) return 1;
-    if (this.queue > 8) return 0.97;
+    if (this.queue > 10) return 0.97;
     if (this.queue < 1) return 1.03;
     return 1;
   }

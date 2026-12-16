@@ -19,7 +19,12 @@ export interface PlayerSettings {
   camera: CameraSettings;
   controls: ControlSettings;
   aids: AidSettings;
+  /** Calidad gráfica: automática (adaptativa) o fijada por el jugador. */
+  graphics: GraphicsMode;
 }
+
+export type GraphicsMode = 'auto' | 'low' | 'medium' | 'high';
+export const GRAPHICS_MODES: GraphicsMode[] = ['auto', 'low', 'medium', 'high'];
 
 const KEY = 'turbo-arena:settings';
 
@@ -31,6 +36,7 @@ export function defaultSettings(): PlayerSettings {
     camera: { ...DEFAULT_CAMERA },
     controls: { ...DEFAULT_CONTROLS, keys: {} },
     aids: { ...DEFAULT_AIDS },
+    graphics: 'auto',
   };
 }
 
@@ -74,6 +80,9 @@ export function sanitizeSettings(raw: unknown): PlayerSettings {
   return {
     camera,
     aids,
+    graphics: GRAPHICS_MODES.includes(r.graphics as GraphicsMode)
+      ? (r.graphics as GraphicsMode)
+      : 'auto',
     controls: {
       scheme,
       keys,

@@ -21,6 +21,7 @@ import {
   TRAILS,
   WHEEL_STYLES,
 } from '../config';
+import type { GraphicsMode } from '../storage/settings';
 import type {
   Action,
   AidSettings,
@@ -318,7 +319,7 @@ export class Menus {
   private lobby: LobbyInfo | null = null;
   private myId = -1;
   private settings: PlayerSettings = loadSettings();
-  private settingsTab: 'camera' | 'controls' | 'aids' = 'camera';
+  private settingsTab: 'camera' | 'controls' | 'aids' | 'graphics' = 'camera';
   private settingsBack: 'main' | 'pause' = 'main';
   private rebinding: Action | null = null;
   private garageTab: 'car' | 'paint' | 'decal' | 'wheels' | 'fx' = 'car';
@@ -906,6 +907,36 @@ export class Menus {
       }
       ${flipOpts}`;
     const aids = this.settings.aids;
+    const GFX: { v: GraphicsMode; label: string; note: string }[] = [
+      {
+        v: 'auto',
+        label: 'Auto',
+        note: 'Se adapta a tu equipo para mantener 60 FPS (recomendado).',
+      },
+      {
+        v: 'low',
+        label: 'Bajo',
+        note: 'Lo más ligero: sin sombras reales ni postprocesado. Para portátiles flojos.',
+      },
+      {
+        v: 'medium',
+        label: 'Medio',
+        note: 'Sombras, bloom, público y suavizado de bordes (FXAA).',
+      },
+      {
+        v: 'high',
+        label: 'Alto',
+        note: 'Máxima calidad: MSAA, reflejos, carrocería con barniz y sombras de todos los coches. Pide una GPU dedicada.',
+      },
+    ];
+    const gfx = this.settings.graphics;
+    const graphicsTab = `
+      <div class="row"><span>Calidad gráfica</span><div class="segs">${GFX.map(
+        (g) =>
+          `<button type="button" class="seg ${gfx === g.v ? 'on' : ''}" data-gfx="${g.v}">${g.label}</button>`,
+      ).join('')}</div></div>
+      <p class="note">${GFX.find((g) => g.v === gfx)?.note ?? ''}</p>
+      <p class="note">Si fijas un nivel, el juego sólo ajustará la resolución para sostener los FPS, sin cambiar de nivel.</p>`;
     const aidsTab = `
       <p class="note">Ayudas visuales para jugar con más facilidad. Puedes activarlas o quitarlas cuando quieras.</p>
       ${AID_LABELS.map(
@@ -921,13 +952,14 @@ export class Menus {
         <button type="button" class="seg ${tab === 'camera' ? 'on' : ''}" data-tab="camera">Cámara</button>
         <button type="button" class="seg ${tab === 'controls' ? 'on' : ''}" data-tab="controls">Controles</button>
         <button type="button" class="seg ${tab === 'aids' ? 'on' : ''}" data-tab="aids">Ayudas</button>
+        <button type="button" class="seg ${tab === 'graphics' ? 'on' : ''}" data-tab="graphics">Gráficos</button>
       </div>
-      <div class="settings-body">${tab === 'camera' ? cameraTab : tab === 'controls' ? controlsTab : aidsTab}</div>
+      <div class="settings-body">${tab === 'camera' ? cameraTab : tab === 'controls' ? controlsTab : tab === 'aids' ? aidsTab : graphicsTab}</div>
       <div class="buttons"><button class="btn primary" data-go="back">Volver</button></div>`);
 
     this.root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
-        this.settingsTab = b.dataset.tab as 'camera' | 'controls' | 'aids';
+        this.settingsTab = b.dataset.tab as 'camera' | 'controls' | 'aids' | 'graphics';
         this.rebinding = null;
         this.renderSettings();
       }),
@@ -959,6 +991,13 @@ export class Menus {
         const aids = { ...this.settings.aids, [i.dataset.aid as keyof AidSettings]: i.checked };
         this.settings = { ...this.settings, aids };
         this.commitSettings();
+      }),
+    );
+    this.root.querySelectorAll<HTMLButtonElement>('[data-gfx]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.settings = { ...this.settings, graphics: b.dataset.gfx as GraphicsMode };
+        this.commitSettings();
+        this.renderSettings();
       }),
     );
     flipToggle('[data-flipassist]', 'flipAssist');

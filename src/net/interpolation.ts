@@ -6,6 +6,10 @@ import { INTERP_DELAY, SERVER_TICK_RATE } from './protocol';
 import type { NetSnapshot } from './state';
 
 const CAPACITY = 48;
+/** Retardo máximo de interpolación (s) cuando la conexión es muy inestable. */
+export const MAX_INTERP_DELAY = 0.25;
+/** Cuántos jitters de margen se añaden al retardo mínimo. */
+const JITTER_MARGIN = 2.5;
 
 interface Entry {
   time: number;
@@ -26,6 +30,10 @@ export class SnapshotBuffer {
   /** Estimación suavizada de (reloj del servidor − reloj local) en segundos. */
   private clockOffset = 0;
   private hasClock = false;
+  /** Retraso medio (s) de los paquetes que llegan tarde respecto a los más rápidos. */
+  private jitter = 0;
+  /** Retardo de interpolación actual (s), adaptado al jitter y suavizado para no dar tirones. */
+  private delay = INTERP_DELAY;
 
   constructor(private readonly numCars: number) {
     for (let i = 0; i < CAPACITY; i++) {
@@ -44,10 +52,22 @@ export class SnapshotBuffer {
     return this.count;
   }
 
+  /** Jitter de llegada de los snapshots (ms). */
+  get jitterMs(): number {
+    return this.jitter * 1000;
+  }
+
+  /** Retardo de interpolación en uso (ms). */
+  get delayMs(): number {
+    return this.delay * 1000;
+  }
+
   clear(): void {
     this.count = 0;
     this.head = 0;
     this.hasClock = false;
+    this.jitter = 0;
+    this.delay = INTERP_DELAY;
   }
 
   /** Guarda un snapshot recibido en el instante local `nowMs`. */
@@ -58,6 +78,12 @@ export class SnapshotBuffer {
       this.clockOffset = sample;
       this.hasClock = true;
     } else {
+      // Lo tarde que llega este paquete respecto a la mejor llegada reciente (≥ 0).
+      const late = Math.min(0.5, Math.max(0, this.clockOffset - sample));
+      this.jitter += (late - this.jitter) * (late > this.jitter ? 0.15 : 0.03);
+      const target = Math.min(MAX_INTERP_DELAY, INTERP_DELAY + JITTER_MARGIN * this.jitter);
+      // Sube rápido (evita quedarse sin datos) y baja despacio (evita saltos de tiempo).
+      this.delay += (target - this.delay) * (target > this.delay ? 0.1 : 0.01);
       // Se prefiere el paquete más reciente respecto al reloj local (menor latencia): sube rápido y baja lento.
       this.clockOffset += (sample - this.clockOffset) * (sample > this.clockOffset ? 0.2 : 0.02);
     }
@@ -92,7 +118,7 @@ export class SnapshotBuffer {
 
   /** Instante del servidor que se debe dibujar ahora. */
   renderTime(nowMs: number): number {
-    return nowMs / 1000 + this.clockOffset - INTERP_DELAY;
+    return nowMs / 1000 + this.clockOffset - this.delay;
   }
 
   /** Rellena los coches de `out` (salvo `skipId`) con el estado interpolado; false si aún no hay datos. */

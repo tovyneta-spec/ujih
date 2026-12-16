@@ -194,6 +194,25 @@ export class Game {
     this.hud.setLongHint(s.aids.longHint);
     k.easyDrive = s.aids.easyDrive;
     this.aids.settings = s.aids;
+    this.setGraphics(s.graphics);
+  }
+
+  private graphicsMode: PlayerSettings['graphics'] | null = null;
+
+  /** Calidad gráfica: automática (gobernador adaptativo) o fijada manualmente. */
+  private setGraphics(mode: PlayerSettings['graphics']): void {
+    if (mode === this.graphicsMode) return;
+    const first = this.graphicsMode === null;
+    this.graphicsMode = mode;
+    if (mode === 'auto') {
+      if (first) return; // el arranque ya usa el perfil detectado
+      this.governor = new PerformanceGovernor(this.profile.start, this.profile.max);
+      this.renderer.setTier(this.profile.start);
+    } else {
+      this.governor = new PerformanceGovernor(mode, mode, 1000 / 60, true);
+      this.renderer.setTier(mode);
+    }
+    this.renderer.setRenderScale(this.governor.scale);
   }
 
   // ------------------------------------------------------------------ estados
@@ -386,7 +405,7 @@ export class Game {
         },
         onMatch: (_tick, info) => this.online?.applyMatchInfo(info),
         onRtt: (ms) => {
-          if (this.online) this.hud.setPing(ms);
+          if (this.online) this.hud.setPing(ms, this.online.interp.jitterMs);
         },
         onError: (_code, message) => this.menus.notify(message),
         onLeft: () => {

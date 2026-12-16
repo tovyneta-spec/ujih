@@ -225,6 +225,32 @@ describe('predicción y reconciliación', () => {
   });
 });
 
+describe('interpolación adaptativa al jitter', () => {
+  const run = (jitterMs: number): SnapshotBuffer => {
+    const w = buildNetWorld(setup());
+    const buf = new SnapshotBuffer(2);
+    for (let tick = 0; tick <= 1200; tick += 2) {
+      w.tick = tick;
+      const snap = unpackSnapshot(packSnapshot(w));
+      // Llegada con retraso pseudoaleatorio entre 0 y jitterMs.
+      const late = (((tick * 7919) % 101) / 100) * jitterMs;
+      buf.push(snap!, (tick / 120) * 1000 + 40 + late);
+    }
+    return buf;
+  };
+  it('con una conexión estable mantiene el retardo mínimo', () => {
+    const b = run(2);
+    expect(b.delayMs).toBeLessThan(90);
+    expect(b.jitterMs).toBeLessThan(5);
+  });
+  it('con jitter alto aumenta el retardo (con tope) y lo mide', () => {
+    const b = run(120);
+    expect(b.jitterMs).toBeGreaterThan(20);
+    expect(b.delayMs).toBeGreaterThan(130);
+    expect(b.delayMs).toBeLessThanOrEqual(250);
+  });
+});
+
 describe('interpolación de coches remotos', () => {
   it('sigue un movimiento lineal con un retardo fijo y sin saltos', () => {
     const w = buildNetWorld(setup());

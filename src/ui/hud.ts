@@ -64,16 +64,19 @@ export class Hud {
         <b>R</b> reiniciar · <b>F3</b> depuración`;
   }
 
-  /** Indicador de ping online (null lo oculta). */
-  setPing(ms: number | null): void {
+  /** Indicador de ping online (null lo oculta). `jitter` en ms; con conexión inestable avisa. */
+  setPing(ms: number | null, jitter = 0): void {
     const el = this.root.querySelector('.ping') as HTMLElement;
     if (ms === null) {
       el.hidden = true;
       return;
     }
     el.hidden = false;
-    const q = ms < 60 ? '#4cd964' : ms < 130 ? '#ffcc00' : '#ff5252';
-    el.innerHTML = `<span style="color:${q}">●</span> ${Math.round(ms)} ms`;
+    // La calidad combina latencia y jitter: un ping bajo pero irregular también se nota.
+    const eff = ms + jitter * 2;
+    const q = eff < 60 ? '#4cd964' : eff < 130 ? '#ffcc00' : '#ff5252';
+    const warn = eff >= 200 ? ' · conexión inestable' : '';
+    el.innerHTML = `<span style="color:${q}">●</span> ${Math.round(ms)} ms${jitter >= 5 ? ` ±${Math.round(jitter)}` : ''}${warn}`;
   }
 
   setReconnecting(on: boolean): void {

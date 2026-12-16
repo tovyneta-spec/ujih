@@ -261,3 +261,9 @@ Ajustes → **Ayudas** (todas activas por defecto, se guardan en el navegador): 
 - **Dificultad Fácil** (Jugar → Dificultad): bots novatos, pelota más grande y que bota poco, y activa el modo fácil de conducción. Es una configuración de esa partida: no cambia tus ajustes de partida personalizada.
 - **Modo fácil de conducción** (Ajustes → Ayudas, o desde la pausa): dirección más suave a gran velocidad (hasta la mitad a ≥ 2000 uu/s) y enderezado automático en el aire cuando no tocas los controles aéreos (lejos de paredes y techo). Lógica en `src/input/easyAssist.ts`; actúa sobre la entrada del jugador, así que también vale online.
 - **Pausa** (Esc, o al perder el foco): marcador y tiempo, interruptor del modo fácil, ajustes, reinicio y abandono con confirmación. Online la partida sigue en marcha durante la pausa.
+
+## Red (ping) y gráficos
+
+- **Interpolación adaptativa**: el retardo con el que se dibujan los coches remotos pasa de 80 ms a un máximo de 250 ms según el jitter medido de los snapshots (sube rápido, baja despacio), así una conexión irregular se ve fluida en lugar de a tirones. El servidor admite hasta 12 entradas en cola (antes 8) para absorber ráfagas de paquetes sin descartar entradas del jugador.
+- **Indicador de conexión**: muestra ping y jitter (`85 ms ±12`), con color según la calidad combinada y aviso de «conexión inestable».
+- **Gráficos**: nivel medio con suavizado de bordes FXAA, y Ajustes → Gráficos para elegir Auto / Bajo / Medio / Alto (fijado, sólo se ajusta la resolución para sostener los FPS).

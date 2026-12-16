@@ -140,6 +140,8 @@ export class PerformanceGovernor {
     start: Tier,
     max: Tier,
     private readonly targetMs = 1000 / 60,
+    /** Con el nivel fijado por el jugador sólo se ajusta la escala de resolución. */
+    private readonly lockTier = false,
   ) {
     this.tier = start;
     this.max = max;
@@ -189,7 +191,7 @@ export class PerformanceGovernor {
         this.scale = Math.max(PerformanceGovernor.MIN_SCALE, +(this.scale - 0.1).toFixed(2));
         res.scaleChanged = true;
         this.lastChange = `escala ↓ ${this.scale}`;
-      } else if (this.tier !== 'low') {
+      } else if (!this.lockTier && this.tier !== 'low') {
         this.tier = tierAt(tierIndex(this.tier) - 1);
         this.scale = 0.8;
         res.tierChanged = res.scaleChanged = true;
@@ -204,6 +206,7 @@ export class PerformanceGovernor {
         res.scaleChanged = true;
         this.lastChange = `escala ↑ ${this.scale}`;
       } else if (
+        !this.lockTier &&
         tierIndex(this.tier) < tierIndex(this.max) &&
         this.fastFor === 0 &&
         avg < this.targetMs * 0.5

@@ -413,8 +413,8 @@ export class Room {
     if (!world) return;
     for (const p of this.players) {
       if (p.carId < 0 || this.bots?.isBot(p.carId)) continue;
-      // Si la cola crece demasiado (el cliente va adelantado) se descartan las más antiguas.
-      while (p.queue.length > 8) p.queue.shift();
+      // Si la cola crece demasiado (el cliente va adelantado) se descartan las más antiguas. El margen (12 ≈ 100 ms) absorbe las ráfagas de paquetes de una conexión con jitter.
+      while (p.queue.length > 12) p.queue.shift();
       const next = p.queue.shift();
       if (next) {
         p.lastInput = next.input;
